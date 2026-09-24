@@ -49,12 +49,43 @@ public class VideoInfoService extends VideoInfoServiceBase {
             //AppClient.ANDROID_SDK_LESS, // doesn't require pot (hangs on Cronet!)
     };
     @Nullable
-    private AppClient mActualInfoType = null;
+    private volatile AppClient mActualInfoType = null;
     @Nullable
-    private AppClient mNextInfoType = null;
+    private volatile AppClient mNextInfoType = null;
     private boolean mUseAuth;
     private List<TranslationLanguage> mCachedTranslationLanguages;
     private boolean mIsUnplayable;
+    private volatile String mPlaybackVideoId;
+    private volatile String mPlaybackClient;
+
+    public String getPlaybackClient(String videoId) {
+        return Helpers.equals(videoId, mPlaybackVideoId) ? mPlaybackClient : null;
+    }
+
+    public void confirmPlaybackClient(String videoId, String clientName) {
+        if (clientName == null || !Helpers.equals(clientName, getPlaybackClient(videoId)) ||
+                !GlobalPreferences.isInitialized()) return;
+        for (AppClient client : VIDEO_INFO_TYPE_LIST) {
+            if (client.name().equals(clientName)) {
+                GlobalPreferences.context().getSharedPreferences("successful_playback_client", 0)
+                        .edit().putString("client", clientName).apply();
+                mNextInfoType = client;
+                return;
+            }
+        }
+    }
+
+    private void restoreSuccessfulClient() {
+        if (mNextInfoType != null || !GlobalPreferences.isInitialized()) return;
+        String saved = GlobalPreferences.context().getSharedPreferences("successful_playback_client", 0)
+                .getString("client", null);
+        for (AppClient client : VIDEO_INFO_TYPE_LIST) {
+            if (client.name().equals(saved)) {
+                mNextInfoType = client;
+                return;
+            }
+        }
+    }
 
     private VideoInfoService() {
         mVideoInfoApi = RetrofitHelper.create(VideoInfoApi.class);
@@ -77,6 +108,7 @@ public class VideoInfoService extends VideoInfoServiceBase {
         //reorderTypeListIfNeeded();
 
         AppService.instance().resetClientPlaybackNonce(); // unique value per each video info
+        restoreSuccessfulClient();
 
         mUseAuth = true;
 
@@ -92,6 +124,8 @@ public class VideoInfoService extends VideoInfoServiceBase {
         transformFormats(result);
 
         persistRecentTypeIfNeeded(result);
+        mPlaybackClient = result.getClient() != null ? result.getClient().name() : null;
+        mPlaybackVideoId = videoId;
 
         mIsUnplayable = result.isUnplayable();
 
@@ -192,6 +226,13 @@ public class VideoInfoService extends VideoInfoServiceBase {
     }
 
     private void nextVideoInfoType() {
+        if (GlobalPreferences.isInitialized() && mActualInfoType != null) {
+            android.content.SharedPreferences prefs = GlobalPreferences.context()
+                    .getSharedPreferences("successful_playback_client", 0);
+            if (mActualInfoType.name().equals(prefs.getString("client", null))) {
+                prefs.edit().remove("client").apply();
+            }
+        }
         mNextInfoType = Helpers.getNextValue(VIDEO_INFO_TYPE_LIST, mActualInfoType);
     }
 
