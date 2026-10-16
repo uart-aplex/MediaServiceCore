@@ -6,6 +6,7 @@ import com.liskovsoft.youtubeapi.app.AppService
 import com.liskovsoft.youtubeapi.app.potokennp2.core.PoTokenGenerator
 import com.liskovsoft.youtubeapi.app.potokennp2.core.PoTokenResult
 import com.liskovsoft.youtubeapi.app.potokennp2.generators.TvPoTokenWebView4
+import com.liskovsoft.youtubeapi.app.potokennp2.misc.runOnMainThreadSync
 import com.liskovsoft.youtubeapi.common.helpers.AppClient
 
 /**
@@ -19,6 +20,8 @@ internal object TvPoTokenProvider {
     private const val FORCE_ATT_CHALLENGE = true
     private var generator: PoTokenGenerator? = null
     private var result: PoTokenResult? = null
+    @Volatile
+    private var expirationMs: Long = -1
 
     /**
      * The id that should be passed to the player request: tvAppInfo.livingRoomPoTokenId
@@ -26,11 +29,10 @@ internal object TvPoTokenProvider {
     var livingRoomPoTokenId: String? = null
         private set
 
-    val isExpired: Boolean
-        get() = generator?.isExpired() ?: true
+    fun isPotExpired(): Boolean = System.currentTimeMillis() > expirationMs
 
     fun getPoToken(): PoTokenResult? {
-        if (!WebPoTokenProvider.isWebPotSupported) {
+        if (!WebPoTokenProvider.isPotSupported()) {
             return null
         }
 
@@ -43,17 +45,27 @@ internal object TvPoTokenProvider {
         }
     }
 
+    /** Clears all state, including the generator and cached tokens. The next call regenerates everything. */
     fun reset() {
         synchronized(lock) {
-            generator?.let { runCatching { it.close() } }
-            generator = null
             result = null
             livingRoomPoTokenId = null
+            expirationMs = -1
+            release()
+        }
+    }
+
+    /** Frees the generator to reduce memory. Cached values are kept; the generator is recreated on demand. */
+    fun release() {
+        synchronized(lock) {
+            val old = generator
+            generator = null
+            old?.let { runOnMainThreadSync(3) { it.close() } }
         }
     }
 
     private fun getPoTokenSync(): PoTokenResult? {
-        result?.let { if (!isExpired) return it }
+        result?.let { if (generator != null && !isPotExpired()) return it }
 
         val tvConfig = AppService.instance().tvConfig
         val requestKey = tvConfig?.challengeRequestKey
@@ -87,6 +99,7 @@ internal object TvPoTokenProvider {
         // Log.d(TAG, "TV poToken: livingRoomId=$livingRoomId, pot=$sessionPot, visitor_data=$visitorData")
 
         generator = newGenerator
+        expirationMs = newGenerator.expirationMs
         livingRoomPoTokenId = livingRoomId
         // Same session token is used both for the player request and the streaming
         result = PoTokenResult("", visitorData, sessionPot, sessionPot)
