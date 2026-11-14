@@ -2,6 +2,7 @@ package com.liskovsoft.youtubeapi.browse.v2
 
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem
+import com.liskovsoft.sharedutils.mylogger.Log
 import com.liskovsoft.youtubeapi.browse.v2.gen.*
 import com.liskovsoft.youtubeapi.common.helpers.AppClient
 import com.liskovsoft.youtubeapi.common.models.impl.mediagroup.*
@@ -39,8 +40,27 @@ internal open class BrowseService2 {
 
     fun getMixes(): List<MediaGroup?>? {
         val home = RetrofitHelper.get(mBrowseApi.getBrowseResult(BrowseApiHelper.getMixesHomeQuery()), true)
-        val chip = MixesFilter.findChip(home) ?: return null
-        return continueGroupWeb(ChipMediaGroup(chip, MediaGroupOptions.create(MediaGroup.TYPE_MIXES)), true)
+        val chip = MixesFilter.findChip(home)
+        Log.d("MixesFeed", "WEB home=%s chips=%s matched=%s",
+            home != null, home?.getChips()?.size ?: 0, chip != null)
+        if (chip != null) {
+            val groups = continueGroupWeb(ChipMediaGroup(chip, MediaGroupOptions.create(MediaGroup.TYPE_MIXES)), true)
+            if (groups?.any { it?.isEmpty == false } == true) return groups
+        }
+
+        // Some TV-authenticated accounts do not receive the WEB home filter chips.
+        var page = getBrowseRowsTV(BrowseApiHelper::getHomeQuery, MediaGroup.TYPE_MIXES, MediaGroup.TYPE_MIXES)
+        val seen = mutableSetOf<String>()
+        repeat(3) {
+            val groups = page?.first?.filterNotNull()?.filter { !it.isEmpty }
+            Log.d("MixesFeed", "TV page=%s groups=%s items=%s", it,
+                groups?.size ?: 0, groups?.sumOf { it.mediaItems?.size ?: 0 } ?: 0)
+            if (!groups.isNullOrEmpty()) return groups
+            val key = page?.second ?: return null
+            if (!seen.add(key)) return null
+            if (it < 2) page = continueSectionListTV(key, MediaGroup.TYPE_MIXES)
+        }
+        return null
     }
 
     fun getSports(): Pair<List<MediaGroup?>?, String?>? {
@@ -438,7 +458,13 @@ internal open class BrowseService2 {
     }
 
     fun continueEmptyGroup(group: MediaGroup?): List<MediaGroup?>? {
-        if (group?.type == MediaGroup.TYPE_MIXES) return continueGroupWeb(group, true)
+        if (group?.type == MediaGroup.TYPE_MIXES) {
+            return when (group) {
+                is ShelfSectionMediaGroup, is BrowseMediaGroupTV, is MergedMediaGroup,
+                is WatchNexContinuationMediaGroup -> continueGroupTV(group)?.let { listOf(it) }
+                else -> continueGroupWeb(group, true)
+            }
+        }
         if (group?.nextPageKey != null) {
             return continueGroupTV(group)?.let { listOf(it) } ?: continueGroupWeb(group)
         } else if (group?.channelId != null) {
