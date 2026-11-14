@@ -280,6 +280,14 @@ class YouTubeContentService implements ContentService {
     }
 
     @Override
+    public Observable<List<MediaGroup>> getMixesObserve() {
+        return RxHelper.create(emitter -> {
+            checkSigned();
+            emitGroups(emitter, getBrowseService2().getMixes());
+        });
+    }
+
+    @Override
     public Observable<List<MediaGroup>> getTrendingObserve() {
         return RxHelper.create(emitter -> {
             checkSigned();

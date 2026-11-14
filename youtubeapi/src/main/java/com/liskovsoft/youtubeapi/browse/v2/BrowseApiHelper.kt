@@ -64,6 +64,8 @@ internal object BrowseApiHelper {
         return PostDataHelper.createQuery(client.browseTemplate, TRENDING)
     }
 
+    fun getMixesHomeQuery(): String = PostDataHelper.createQuery(AppClient.WEB.browseTemplate, WHAT_TO_WATCH)
+
     fun getHypeQuery(client: AppClient): String {
         return PostDataHelper.createQuery(client.browseTemplate, HYPE)
     }

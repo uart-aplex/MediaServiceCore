@@ -37,6 +37,12 @@ internal open class BrowseService2 {
         return getBrowseRowsWeb(BrowseApiHelper.getTrendingQuery(AppClient.WEB), MediaGroup.TYPE_TRENDING)
     }
 
+    fun getMixes(): List<MediaGroup?>? {
+        val home = RetrofitHelper.get(mBrowseApi.getBrowseResult(BrowseApiHelper.getMixesHomeQuery()), true)
+        val chip = MixesFilter.findChip(home) ?: return null
+        return continueGroupWeb(ChipMediaGroup(chip, MediaGroupOptions.create(MediaGroup.TYPE_MIXES)), true)
+    }
+
     fun getSports(): Pair<List<MediaGroup?>?, String?>? {
         return getBrowseRowsTV(BrowseApiHelper::getSportsQuery, MediaGroup.TYPE_SPORTS)
     }
@@ -432,6 +438,7 @@ internal open class BrowseService2 {
     }
 
     fun continueEmptyGroup(group: MediaGroup?): List<MediaGroup?>? {
+        if (group?.type == MediaGroup.TYPE_MIXES) return continueGroupWeb(group, true)
         if (group?.nextPageKey != null) {
             return continueGroupTV(group)?.let { listOf(it) } ?: continueGroupWeb(group)
         } else if (group?.channelId != null) {
@@ -485,7 +492,7 @@ internal open class BrowseService2 {
         val continuationResult =
             mBrowseApi.getContinuationResult(BrowseApiHelper.getContinuationQuery(AppClient.WEB, group.nextPageKey))
 
-        return RetrofitHelper.get(continuationResult, auth)?.let {
+        return RetrofitHelper.get(continuationResult, auth || group.type == MediaGroup.TYPE_MIXES)?.let {
             val result = mutableListOf<MediaGroup?>()
 
             result.add(ContinuationMediaGroup(it, options).apply { title = group.title })
