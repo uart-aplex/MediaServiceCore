@@ -33,7 +33,7 @@ internal class MediaGroupOptions private constructor(val removeShorts: Boolean =
             val removeWatched = (MediaGroup.TYPE_SUBSCRIPTIONS == groupType && data.isContentHidden(MediaServiceData.CONTENT_WATCHED_SUBSCRIPTIONS)) ||
                     (MediaGroup.TYPE_HOME == groupType && data.isContentHidden(MediaServiceData.CONTENT_WATCHED_HOME)) ||
                     (channelId == BrowseApiHelper.WATCH_LATER_CHANNEL_ID && data.isContentHidden(MediaServiceData.CONTENT_WATCHED_WATCH_LATER))
-            val removeMixes = groupType != MediaGroup.TYPE_MIXES && data.isContentHidden(MediaServiceData.CONTENT_MIXES)
+            val removeMixes = data.isContentHidden(MediaServiceData.CONTENT_MIXES)
             // NOTE: The modern grid ui contains shorts on a separate row
             // NOTE: The legacy ui subscriptions is out of order and cannot be fixed
             val isBrowseSection = groupType != MediaGroup.TYPE_SUGGESTIONS // legacy suggestions ui doesn't have chapters

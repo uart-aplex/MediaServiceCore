@@ -10,8 +10,6 @@ import com.liskovsoft.youtubeapi.common.models.impl.mediaitem.WrapperMediaItem
 internal abstract class BaseMediaGroup(private val options: MediaGroupOptions): MediaGroup {
     private val filter: (ItemWrapper) -> Boolean = {
         it.isEmpty()
-                || (options.groupType == MediaGroup.TYPE_MIXES && !it.isMix()
-                    && it.getPlaylistId()?.startsWith("RD") != true)
                 || (options.removeShorts && it.isShorts())
                 || (options.removeLive && it.isLive())
                 || (options.removeUpcoming && it.isUpcoming())
