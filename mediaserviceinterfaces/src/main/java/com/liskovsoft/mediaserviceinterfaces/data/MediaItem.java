@@ -18,6 +18,9 @@ public interface MediaItem {
     int getPercentWatched();
     int getStartTimeSeconds();
     String getAuthor();
+    default String getCanonicalChannelUrl() {
+        return null;
+    }
     String getFeedbackToken();
     String getFeedbackToken2();
     FeedbackEndpoint getFeedbackEndpoint();

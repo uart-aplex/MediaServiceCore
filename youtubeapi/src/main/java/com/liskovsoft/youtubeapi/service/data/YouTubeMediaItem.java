@@ -26,6 +26,7 @@ public class YouTubeMediaItem implements MediaItem {
     private CharSequence mSecondTitle;
     private String mVideoId;
     private String mChannelId;
+    private String mCanonicalChannelUrl;
     private String mPlaylistId;
     private String mCardImageUrl;
     private String mBackgroundImageUrl;
@@ -129,6 +130,7 @@ public class YouTubeMediaItem implements MediaItem {
         video.mPercentWatched = item.getPercentWatched();
         video.mStartTimeSeconds = item.getStartTimeSeconds();
         video.mAuthor = item.getUserName();
+        video.mCanonicalChannelUrl = item.getCanonicalChannelUrl();
         video.mVideoPreviewUrl = item.getRichThumbnailUrl();
         video.mIsLive = item.isLive();
         video.mIsShorts = item.isShorts();
@@ -167,6 +169,7 @@ public class YouTubeMediaItem implements MediaItem {
         video.mPercentWatched = item.getPercentWatched();
         video.mStartTimeSeconds = item.getStartTimeSeconds();
         video.mAuthor = Helpers.toString(item.getUserName());
+        video.mCanonicalChannelUrl = item.getCanonicalChannelUrl();
         video.mVideoPreviewUrl = item.getRichThumbnailUrl();
         video.mIsLive = item.isLive();
         video.mIsUpcoming = item.isUpcoming();
@@ -456,6 +459,11 @@ public class YouTubeMediaItem implements MediaItem {
     @Override
     public String getChannelId() {
         return mChannelId;
+    }
+
+    @Override
+    public String getCanonicalChannelUrl() {
+        return mCanonicalChannelUrl;
     }
 
     public void setChannelId(String channelId) {

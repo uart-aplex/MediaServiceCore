@@ -71,6 +71,15 @@ public class TileItem {
     @JsonPath("$.onSelectCommand.browseEndpoint.browseId")
     private String mChannelId;
 
+    @JsonPath({"$.onSelectCommand.browseEndpoint.canonicalBaseUrl",
+            "$.menu.menuRenderer.items[*].menuNavigationItemRenderer.navigationEndpoint.browseEndpoint.canonicalBaseUrl",
+            "$.onLongPressCommand.showMenuCommand.menu.menuRenderer.items[*].menuNavigationItemRenderer.navigationEndpoint.browseEndpoint.canonicalBaseUrl"})
+    private List<String> mCanonicalChannelUrls;
+
+    public String getCanonicalChannelUrl() {
+        return ServiceHelper.getFirst(mCanonicalChannelUrls);
+    }
+
     @JsonPath("$.contentType")
     private String mContentType;
 
