@@ -38,10 +38,12 @@ internal fun PlayerResult.getMergeCaptionTracks(): List<CaptionTrack>? {
     val resultTracks = captionTracks.toMutableList()
 
     val originTrack = findOriginTrack(resultTracks)
+    // As in Electric Eel, keep the video's own captions instead of duplicate translations.
+    val available = captionTracks.mapNotNull { it.languageCode?.lowercase() }.toMutableSet()
     for (language in translationLanguages) {
-        // Don't try to translate the same lang or you'll get a mess
-        val baseUrl = if (originTrack.languageCode == language.languageCode) originTrack.baseUrl
-            else "${originTrack.baseUrl}&tlang=${language.languageCode}"
+        val code = language.languageCode ?: continue
+        if (code.isBlank() || !available.add(code.lowercase())) continue
+        val baseUrl = "${originTrack.baseUrl ?: continue}&tlang=$code"
         resultTracks.add(CaptionTrack(
             baseUrl,
             originTrack.isTranslatable,

@@ -15,6 +15,7 @@ import com.liskovsoft.youtubeapi.videoinfo.models.formats.AdaptiveVideoFormat;
 import com.liskovsoft.youtubeapi.videoinfo.models.formats.RegularVideoFormat;
 
 import java.util.ArrayList;
+import java.util.TreeSet;
 import java.util.List;
 
 public class VideoInfo {
@@ -510,8 +511,16 @@ public class VideoInfo {
 
             if (!Helpers.isNullOrEmpty(mTranslationLanguages) && !Helpers.isNullOrEmpty(mCaptionTracks)) {
                 CaptionTrack originTrack = findOriginTrack(mCaptionTracks);
+                mMergedCaptionTracks = new ArrayList<>(mCaptionTracks);
+                TreeSet<String> available = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+                for (CaptionTrack track : mCaptionTracks) {
+                    if (track.getLanguageCode() != null) available.add(track.getLanguageCode());
+                }
                 for (TranslationLanguage language : mTranslationLanguages) {
-                    mMergedCaptionTracks.add(new TranslatedCaptionTrack(originTrack, language));
+                    String code = language.getLanguageCode();
+                    if (code != null && !code.trim().isEmpty() && available.add(code)) {
+                        mMergedCaptionTracks.add(new TranslatedCaptionTrack(originTrack, language));
+                    }
                 }
             }
         }
