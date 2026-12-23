@@ -174,10 +174,22 @@ public class VideoInfoService extends VideoInfoServiceBase {
 
         boolean oldUseAuth = mUseAuth;
 
-        if (shouldObtainExtendedFormats(result) || result.isStoryboardBroken()) {
-            Log.d(TAG, "Enable high bitrate formats...");
+        // Reuse the VISIONOS response when the playback client omitted captions.
+        boolean missingCaptions = !result.hasSubtitles() && !result.isLive() && result.getClient() != IOS_CLIENT
+                && result.getVideoDetails() != null && videoId.equals(result.getVideoDetails().getVideoId());
+        if (shouldObtainExtendedFormats(result) || result.isStoryboardBroken() || missingCaptions) {
             mUseAuth = false;
-            VideoInfoHls videoInfoHls = getVideoInfoIOSHls(videoId, clickTrackingParams);
+            VideoInfoHls videoInfoHls = null;
+            try {
+                videoInfoHls = getVideoInfoIOSHls(videoId, clickTrackingParams);
+            } catch (RuntimeException e) {
+                Log.d(TAG, "Optional VISIONOS metadata unavailable");
+            } finally {
+                mUseAuth = oldUseAuth;
+            }
+            if (missingCaptions) {
+                result.supplementCaptions(videoInfoHls);
+            }
             if (videoInfoHls != null && shouldObtainExtendedFormats(result)) {
                 result.setHlsManifestUrl(videoInfoHls.getHlsManifestUrl());
             }

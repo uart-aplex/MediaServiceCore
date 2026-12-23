@@ -58,18 +58,22 @@ public class CaptionTrack {
      */
     @JsonPath("$.kind")
     private String mType;
-    private UrlQueryString mBaseUrlQuery;
+    private CaptionFormat mBuiltFormat;
+    private String mBuiltUrl;
 
-    public String getBaseUrl() {
+    public synchronized String getBaseUrl() {
+        CaptionFormat format = sFormat;
+        if (mBuiltFormat == format) return mBuiltUrl;
         UrlQueryString baseUrlQuery = getBaseUrlQuery();
 
         if (baseUrlQuery == null) {
             return null;
         }
 
-        baseUrlQuery.set("fmt", sFormat.name);
-        
-        return baseUrlQuery.toString();
+        baseUrlQuery.set("fmt", format.name);
+        mBuiltUrl = baseUrlQuery.toString();
+        mBuiltFormat = format;
+        return mBuiltUrl;
     }
 
     public boolean isTranslatable() {
@@ -122,10 +126,6 @@ public class CaptionTrack {
             mBaseUrl = "https://www.youtube.com" + mBaseUrl;
         }
 
-        if (mBaseUrlQuery == null) {
-            mBaseUrlQuery = UrlQueryStringFactory.parse(mBaseUrl);
-        }
-
-        return mBaseUrlQuery;
+        return UrlQueryStringFactory.parse(mBaseUrl);
     }
 }
